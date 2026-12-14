@@ -1,0 +1,27 @@
+# Original binary inputs are part of the project.
+!/base/*.sys
+!/base/*.com
+
+# Reconstructed kernels and ASM86 output.
+/ccpm.zip
+/kernel/ccpm.sys
+/kernel/ccpmorg.sys
+/kernel/*.h86
+/kernel/*.lst
+/kernel/*.sym
+/kernel/*.obj
+/kernel/*.log
+
+# Generated component slices and checksums.
+/kernel/components/*.bin
+/kernel/components/manifest.json
+
+# Python, macOS and editor files.
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+._*
+.*.swp
+.*.swo
+*~

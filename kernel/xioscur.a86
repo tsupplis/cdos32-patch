@@ -1,0 +1,73 @@
+; Concurrent DOS 3.2 XIOS. Cold initialization only, before console setup.
+; CS = DS = SYSDAT. Use the first aligned 128 bytes of the as-yet unused
+; console row list (3F7Fh..4242h). Return to the fixed hook to erase the
+; overlay before any row-list owner runs. Nothing is retained per keystroke.
+        cseg
+        org     39fbh
+        dw      0607h                   ; original 8-line CGA default
+
+        org     3f80h
+probe:
+; Replay the displaced ROM setup and run the complete original Compaq
+; comparison and overrides. Its non-cursor settings remain in force.
+        mov     ax,0f000h
+        mov     es,ax
+        mov     di,0ffeah
+        call    checkname
+
+; Unsupported BIOSes leave BH at FFh. Do not rely on the character height
+; field until the EGA/VGA probe succeeds. Preserve the system data segment.
+        push    ds
+        mov     ah,12h
+        mov     bx,0ff10h
+        int     10h
+        pop     ds
+        cmp     bh,1
+        ja      finish
+        mov     ax,40h
+        mov     es,ax
+        mov     ax,es:.085h             ; font height, in scan lines
+        cmp     ax,8
+        jb      finish
+        cmp     ax,32
+        ja      finish
+        dec     al                      ; end is inclusive
+        mov     ah,al
+        dec     ah                      ; start one scan line earlier
+        mov     dx,es:.063h             ; active CRTC base port
+        cmp     dx,03d4h
+        jne     monochrome
+        mov     varcursor,ax
+        jmps    finish
+monochrome:
+        cmp     dx,03b4h
+        jne     finish
+; Both monochrome paths load immediates. Update their operands in the
+; loaded RAM image before either path executes, including console reset.
+        mov     resetshape,ax
+        mov     setshape,ax
+finish:
+        push    ds
+        pop     es
+        mov     di,offset probe
+        mov     cx,64
+        xor     ax,ax
+        cld
+        ret
+
+        org     687ah
+compaq:
+        push    es
+        call    probe
+        rep     stosw                   ; clear from outside the overlay
+        pop     es
+        ret
+checkname:
+        dseg
+        org     27e2h
+resetshape rw   1
+        org     32ceh
+setshape rw     1
+        org     39fbh
+varcursor rw    1
+        end

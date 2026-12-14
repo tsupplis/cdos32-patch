@@ -1,0 +1,56 @@
+; Concurrent DOS 3.2 compact-keyboard bindings. SYSDAT offsets, CS = DS.
+; The keyboard IRQ has already handled modifiers, key releases, invalid
+; scans and Ctrl-Alt-Del. AL is the original make scan. Keep the existing
+; PIN/WMENU consumer responsible for ownership, graphics and switch policy.
+        cseg
+        org     0cc0h                   ; free area before the SETUP label
+shortcuts:
+        test    downbits,04h            ; Ctrl (3.2 uses the BIOS flag order)
+        jz      original
+        test    downbits,08h            ; Alt, either Shift is immaterial
+        jz      original
+        cmp     al,01h                  ; Esc
+        je      wake
+        cmp     al,0bh                  ; number-row 0
+        je      wake
+        cmp     al,0fh                  ; Tab
+        je      cycle
+        cmp     al,02h                  ; number-row 1 through 4
+        jb      original
+        cmp     al,05h
+        ja      original
+        sub     al,02h
+        jmps    selectvc
+cycle:
+        mov     al,topscreen
+        inc     al
+        and     al,03h                  ; four consoles, wrap 3 to 0
+selectvc:
+        or      al,70h                  ; native switch events 70h..73h
+        jmp     special
+wake:
+        mov     al,7dh                  ; Ctrl-keypad-Plus after bit 7 removal
+        jmp     special
+original:
+; Replay the displaced Scroll Lock test, keeping AL and AH unchanged.
+        cmp     al,46h
+        je      checkbreak
+        jmp     keypad
+checkbreak:
+        jmp     controlbreak
+
+        org     1073h
+keymake:
+        jmp     shortcuts
+        nop
+controlbreak:
+        org     1080h
+keypad:
+        org     109eh
+special:
+        dseg
+        org     1376h
+downbits rb     1
+        org     3a04h
+topscreen rb    1
+        end

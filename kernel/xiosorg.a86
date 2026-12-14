@@ -1,0 +1,105 @@
+; Concurrent DOS 3.2 for IBM PC/XT, 19 October 1984.
+; Frozen fragments. All offsets are relative to the SYSDAT segment,
+; including the 0C00h prefix before the XIOS entry points.
+        cseg
+; Unmodified non-modifier make path, including the native keypad dispatch.
+        org     1073h
+keymake:
+        cmp     al,46h
+        jnz     keypad
+        cmp     downbits,4
+        jnz     keypad
+        int     1bh
+keypad:
+        mov     al,downbits
+        cmp     al,switchmask
+        jnz     otherkeys
+        push    es
+        push    ds
+        pop     es
+        mov     di,offset switchkeys
+        mov     cx,4
+        mov     al,scancode
+        cld
+        repnz   scasb
+        pop     es
+        jnz     otherkeys
+        mov     al,3[di]
+special:
+        mov     keytype,0ffh
+        jmp     savekey
+otherkeys:
+        org     121ah
+savekey:
+        and     al,7fh
+        mov     keycode,al
+        org     1389h
+keydefaults:
+        db      4,4fh,50h,51h,4bh,0f0h,0f1h,0f2h,0f3h
+        org     149ch
+wakecode:
+        db      0fdh
+        org     27dfh
+resetmono:
+        mov     word ptr 2ch[bx],0b0ch
+        jmps    resetdone
+resetcolor:
+        mov     ax,varcursor
+        mov     2ch[bx],ax
+resetdone:
+        org     32a3h
+setcolor:
+        mov     ax,varcursor
+        mov     2ch[bx],ax
+        org     32cbh
+setmono:
+        mov     word ptr 2ch[bx],0b0ch
+
+        org     39fbh
+originalshape:
+        dw      0e0fh                   ; fixed 16-line color workaround
+        db      8                       ; retrace sync flag
+
+        org     667eh
+initvideo:
+        call    compaq
+        call    initconsoles
+
+        org     687ah
+compaq:
+        mov     ax,0f000h
+        mov     es,ax
+        mov     di,0ffeah
+checkname:
+        mov     si,offset romname
+        mov     cx,6
+        repz    cmpsb
+        jnz     done
+        mov     varcursor,0b0ch
+        mov     varsync,0
+        mov     slattrib,0fh
+        mov     alphastr,3b6fh
+done:
+        ret
+romname:
+        db      'COMPAQ'
+initconsoles:
+        dseg
+        org     136ch
+keycode rb      1
+keytype rb      1
+        org     1374h
+scancode rb     1
+        org     1376h
+downbits rb     1
+        org     1389h
+switchmask rb   1
+switchkeys rb   4
+        org     22b8h
+slattrib rb     1
+        org     39fbh
+varcursor rw    1
+varsync rb      1
+        org     3b5dh
+alphastr rw     1
+        end
